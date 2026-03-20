@@ -127,9 +127,19 @@
     visitStarted(visit) {
       this.currentVisit = visit
       this.postMessage("visitStarted", { identifier: visit.identifier, hasCachedSnapshot: visit.hasCachedSnapshot(), isPageRefresh: visit.isPageRefresh || false })
-      this.issueRequestForVisitWithIdentifier(visit.identifier)
-      this.changeHistoryForVisitWithIdentifier(visit.identifier)
-      this.loadCachedSnapshotForVisitWithIdentifier(visit.identifier)
+      const hasPreloadedResponse = visit.response?.responseHTML != null
+
+      if (hasPreloadedResponse && visit.hasCachedSnapshot()) {
+        // Preloaded responses complete synchronously. Show the cached preview first so
+        // it can't cancel the render scheduled by loadResponse().
+        this.loadCachedSnapshotForVisitWithIdentifier(visit.identifier)
+        this.issueRequestForVisitWithIdentifier(visit.identifier)
+        this.changeHistoryForVisitWithIdentifier(visit.identifier)
+      } else {
+        this.issueRequestForVisitWithIdentifier(visit.identifier)
+        this.changeHistoryForVisitWithIdentifier(visit.identifier)
+        this.loadCachedSnapshotForVisitWithIdentifier(visit.identifier)
+      }
     }
 
     visitRequestStarted(visit) {
