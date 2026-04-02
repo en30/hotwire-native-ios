@@ -5,6 +5,8 @@ import UIKit
 /// Ensures `viewControllers` is updated synchronously.
 /// Manages `presentedViewController` directly because it isn't updated on the same thread.
 class TestableNavigationController: HotwireNavigationController {
+    private(set) var popViewControllerCallCount = 0
+
     override var presentedViewController: UIViewController? {
         get { _presentedViewController }
         set { _presentedViewController = newValue }
@@ -15,6 +17,7 @@ class TestableNavigationController: HotwireNavigationController {
     }
 
     override func popViewController(animated: Bool) -> UIViewController? {
+        popViewControllerCallCount += 1
         super.popViewController(animated: false)
     }
 

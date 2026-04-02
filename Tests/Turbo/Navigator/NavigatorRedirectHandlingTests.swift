@@ -58,6 +58,7 @@ final class NavigatorRedirectHandlingTests: XCTestCase {
 
         XCTAssertEqual(mainStackPaths(), ["/"])
         XCTAssertEqual(modalStackPaths(), ["/modal/one", "/modal/three"])
+        XCTAssertEqual(modalNavigationController.popViewControllerCallCount, 0)
         XCTAssertIdentical(navigationController.presentedViewController, modalNavigationController)
         XCTAssertEqual(navigator.modalSession.activeVisitable?.initialVisitableURL.path, "/modal/three")
     }

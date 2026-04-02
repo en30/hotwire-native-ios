@@ -172,6 +172,11 @@ public class Navigator {
 
 extension Navigator: SessionDelegate {
     public func session(_ session: Session, didProposeVisit proposal: VisitProposal) {
+        if proposal.isRedirect, session === modalSession, proposal.context == .modal {
+            route(proposal.replacingPresentation(with: .replace))
+            return
+        }
+
         let shouldPopRedirectSource = proposal.isRedirect && (
             session === modalSession || proposal.context == .default
         )
@@ -241,6 +246,14 @@ extension Navigator: SessionDelegate {
 
     public func sessionDidLoadWebView(_ session: Session) {
         session.webView.navigationDelegate = session
+    }
+}
+
+private extension VisitProposal {
+    func replacingPresentation(with presentation: Navigation.Presentation) -> VisitProposal {
+        var properties = properties
+        properties["presentation"] = presentation.rawValue
+        return VisitProposal(url: url, options: options, properties: properties, parameters: parameters)
     }
 }
 
