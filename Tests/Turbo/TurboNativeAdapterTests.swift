@@ -29,6 +29,7 @@ final class TurboNativeAdapterTests: XCTestCase {
 
         XCTAssertEqual(order, ["issueRequest", "changeHistory", "loadCachedSnapshot"])
     }
+
 }
 
 @MainActor

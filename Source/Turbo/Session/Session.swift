@@ -159,10 +159,15 @@ public class Session: NSObject {
 
 extension Session: VisitDelegate {
     func visitRequestDidStart(_ visit: Visit) {
+        if shouldShowProgressBar(for: visit) {
+            visit.visitable.showVisitableProgressBar()
+        }
+
         delegate?.sessionDidStartRequest(self)
     }
 
     func visitRequestDidFinish(_ visit: Visit) {
+        visit.visitable.hideVisitableProgressBar()
         delegate?.sessionDidFinishRequest(self)
     }
 
@@ -178,13 +183,21 @@ extension Session: VisitDelegate {
     func visitWillStart(_ visit: Visit) {
         guard !visit.isPageRefresh else { return }
 
-        visit.visitable.showVisitableScreenshot()
+        if shouldUseScreenshotHandoff(for: visit) {
+            visit.visitable.updateVisitableScreenshot(from: webView)
+            visit.visitable.showVisitableScreenshot()
+        } else if shouldShowPlaceholderScreenshot(for: visit) {
+            visit.visitable.showVisitablePlaceholderScreenshot()
+        } else {
+            visit.visitable.showVisitableScreenshot()
+        }
         activateVisitable(visit.visitable)
     }
 
     func visitDidStart(_ visit: Visit) {
         guard !visit.hasCachedSnapshot else { return }
         guard !visit.isPageRefresh else { return }
+        guard visit is ColdBootVisit else { return }
 
         visit.visitable.showVisitableActivityIndicator()
     }
@@ -226,6 +239,33 @@ extension Session: VisitDelegate {
         let properties = pathConfiguration?.properties(for: location) ?? [:]
         let proposal = VisitProposal(url: location, options: VisitOptions(), properties: properties)
         delegate?.session(self, didProposeVisit: proposal)
+    }
+}
+
+private extension Session {
+    func shouldShowProgressBar(for visit: Visit) -> Bool {
+        guard visit is JavaScriptVisit, !visit.isPageRefresh else { return false }
+
+        let properties = pathConfiguration?.properties(for: visit.location) ?? [:]
+        return !properties.animated
+    }
+
+    func shouldUseScreenshotHandoff(for visit: Visit) -> Bool {
+        guard visit is JavaScriptVisit, activeVisitable != nil, !visit.isPageRefresh else { return false }
+
+        let properties = pathConfiguration?.properties(for: visit.location) ?? [:]
+        return !properties.animated
+    }
+
+    func shouldShowPlaceholderScreenshot(for visit: Visit) -> Bool {
+        guard visit is JavaScriptVisit, !visit.isPageRefresh else { return false }
+
+        let properties = pathConfiguration?.properties(for: visit.location) ?? [:]
+        return isReusingHiddenSession || (activeVisitable != nil && properties.animated)
+    }
+
+    var isReusingHiddenSession: Bool {
+        initialized && activeVisitable == nil
     }
 }
 

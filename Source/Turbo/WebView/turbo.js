@@ -6,7 +6,7 @@
   class TurboNative {
     constructor() {
       this.messageHandler = webkit.messageHandlers.turbo
-     }
+    }
 
     registerAdapter() {
       if (window.Turbo) {

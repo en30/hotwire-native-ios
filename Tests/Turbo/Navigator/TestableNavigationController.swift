@@ -18,7 +18,7 @@ class TestableNavigationController: HotwireNavigationController {
 
     override func popViewController(animated: Bool) -> UIViewController? {
         popViewControllerCallCount += 1
-        super.popViewController(animated: false)
+        return super.popViewController(animated: false)
     }
 
     override func popToRootViewController(animated: Bool) -> [UIViewController]? {

@@ -62,8 +62,16 @@ extension Visitable {
         visitableView.updateScreenshot()
     }
 
+    func updateVisitableScreenshot(from view: UIView) {
+        visitableView.updateScreenshot(from: view)
+    }
+
     func showVisitableScreenshot() {
         visitableView.showScreenshot()
+    }
+
+    func showVisitablePlaceholderScreenshot() {
+        visitableView.showPlaceholderScreenshot()
     }
 
     func hideVisitableScreenshot() {
@@ -72,6 +80,14 @@ extension Visitable {
 
     func clearVisitableScreenshot() {
         visitableView.clearScreenshot()
+    }
+
+    func showVisitableProgressBar() {
+        visitableView.showProgressBar()
+    }
+
+    func hideVisitableProgressBar() {
+        visitableView.hideProgressBar()
     }
 
     func visitableWillRefresh() {

@@ -2,6 +2,10 @@ import UIKit
 import WebKit
 
 open class VisitableView: UIView {
+    deinit {
+        progressBarTrickleTimer?.invalidate()
+    }
+
     override public init(frame: CGRect) {
         super.init(frame: frame)
         setup()
@@ -114,6 +118,7 @@ open class VisitableView: UIView {
 
         activityIndicatorView.startAnimating()
         bringSubviewToFront(activityIndicatorView)
+        bringPersistentOverlayViewsToFront()
     }
 
     open func hideActivityIndicator() {
@@ -136,7 +141,12 @@ open class VisitableView: UIView {
     }
 
     open func updateScreenshot() {
-        guard !isShowingScreenshot, let webView = webView, let screenshot = webView.snapshotView(afterScreenUpdates: false) else { return }
+        guard let webView = webView else { return }
+        updateScreenshot(from: webView)
+    }
+
+    open func updateScreenshot(from view: UIView) {
+        guard !isShowingScreenshot, let screenshot = view.snapshotView(afterScreenUpdates: false) else { return }
 
         screenshotView?.removeFromSuperview()
         screenshot.translatesAutoresizingMaskIntoConstraints = false
@@ -153,11 +163,21 @@ open class VisitableView: UIView {
     }
 
     open func showScreenshot() {
+        guard !isShowingScreenshot, !isRefreshing, screenshotView != nil else { return }
+
+        addSubview(screenshotContainerView)
+        addFillConstraints(for: screenshotContainerView)
+        showOrHideWebView()
+        bringPersistentOverlayViewsToFront()
+    }
+
+    open func showPlaceholderScreenshot() {
         guard !isShowingScreenshot, !isRefreshing else { return }
 
         addSubview(screenshotContainerView)
         addFillConstraints(for: screenshotContainerView)
         showOrHideWebView()
+        bringPersistentOverlayViewsToFront()
     }
 
     open func hideScreenshot() {
@@ -167,6 +187,46 @@ open class VisitableView: UIView {
 
     open func clearScreenshot() {
         screenshotView?.removeFromSuperview()
+        screenshotView = nil
+    }
+
+    // MARK: Progress Bar
+
+    private lazy var progressBarView: UIView = {
+        let view = UIView(frame: .zero)
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = UIColor.systemBlue
+        view.alpha = 0
+        return view
+    }()
+
+    private lazy var progressBarWidthConstraint = progressBarView.widthAnchor.constraint(equalToConstant: 0)
+    private var progressBarValue: CGFloat = 0
+    private var progressBarTrickleTimer: Timer?
+
+    open func showProgressBar() {
+        installProgressBarIfNeeded()
+        stopProgressBarTrickling()
+
+        progressBarView.alpha = 1
+        setProgressBarValue(0, animated: false)
+        startProgressBarTrickling()
+        bringPersistentOverlayViewsToFront()
+    }
+
+    open func hideProgressBar() {
+        guard progressBarView.superview != nil else { return }
+
+        stopProgressBarTrickling()
+        setProgressBarValue(1, animated: true)
+
+        UIView.animate(withDuration: 0.15, delay: 0.15, options: [.curveEaseIn]) {
+            self.progressBarView.alpha = 0
+        } completion: { _ in
+            self.progressBarView.removeFromSuperview()
+            self.progressBarWidthConstraint.constant = 0
+            self.progressBarValue = 0
+        }
     }
 
     // MARK: - Constraints
@@ -178,5 +238,59 @@ open class VisitableView: UIView {
             view.topAnchor.constraint(equalTo: topAnchor),
             view.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
+    }
+
+    private func installProgressBarIfNeeded() {
+        guard progressBarView.superview == nil else { return }
+
+        addSubview(progressBarView)
+        NSLayoutConstraint.activate([
+            progressBarView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            progressBarView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor),
+            progressBarView.heightAnchor.constraint(equalToConstant: 3),
+            progressBarWidthConstraint
+        ])
+    }
+
+    private func startProgressBarTrickling() {
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
+            guard let self else { return }
+
+            let increment = CGFloat.random(in: 0...0.01)
+            self.setProgressBarValue(min(self.progressBarValue + increment, 0.9), animated: true)
+        }
+
+        progressBarTrickleTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func stopProgressBarTrickling() {
+        progressBarTrickleTimer?.invalidate()
+        progressBarTrickleTimer = nil
+    }
+
+    private func setProgressBarValue(_ value: CGFloat, animated: Bool) {
+        progressBarValue = min(max(value, 0), 1)
+        layoutIfNeeded()
+
+        let width = max(bounds.width, frame.width, UIScreen.main.bounds.width)
+        progressBarWidthConstraint.constant = width * (0.1 + (progressBarValue * 0.9))
+
+        let animations = { self.layoutIfNeeded() }
+        if animated {
+            UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseOut], animations: animations)
+        } else {
+            animations()
+        }
+    }
+
+    private func bringPersistentOverlayViewsToFront() {
+        if progressBarView.superview != nil {
+            bringSubviewToFront(progressBarView)
+        }
+
+        if activityIndicatorView.isAnimating {
+            bringSubviewToFront(activityIndicatorView)
+        }
     }
 }
