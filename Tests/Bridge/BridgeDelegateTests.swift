@@ -164,6 +164,15 @@ class BridgeDelegateTests: XCTestCase {
         XCTAssertTrue(component!.onViewDidAppearWasCalled)
     }
 
+    func testBridgeDispatchesRestoreEventOnViewDidAppear() {
+        let webView = RestoreEventWebView()
+        bridge.webView = webView
+
+        delegate.onViewDidAppear()
+
+        XCTAssertEqual(webView.lastEvaluatedJavaScript, "document.dispatchEvent(new Event('native:restore'))")
+    }
+
     func testBridgeForwardsViewWillDisappearToComponents() {
         delegate.bridgeDidReceiveMessage(testMessage())
         
@@ -235,4 +244,16 @@ private final class RedirectedWebView: WKWebView {
     // MARK: Private
     
     private let location: String?
+}
+
+private final class RestoreEventWebView: WKWebView {
+    var lastEvaluatedJavaScript: String?
+
+    override func evaluateJavaScript(
+        _ javaScriptString: String,
+        completionHandler: (@MainActor @Sendable (Any?, (any Error)?) -> Void)? = nil
+    ) {
+        lastEvaluatedJavaScript = javaScriptString
+        completionHandler?(nil, nil)
+    }
 }

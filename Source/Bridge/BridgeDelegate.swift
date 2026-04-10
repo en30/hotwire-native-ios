@@ -98,6 +98,7 @@ public final class BridgeDelegate: BridgingDelegate {
         logger.debug("[Bridge] bridgeDestinationViewDidAppear: \(self.resolvedLocation)")
         destinationIsActive = true
         activeComponents.forEach { $0.viewDidAppear() }
+        dispatchRestoreEvent()
     }
     
     public func onViewWillDisappear() {
@@ -149,6 +150,7 @@ public final class BridgeDelegate: BridgingDelegate {
     private var initializedComponents: [String: BridgeComponent] = [:]
     private var destinationIsActive = false
     private let componentTypes: [BridgeComponent.Type]
+    private static let restoreEventScript = "document.dispatchEvent(new Event('native:restore'))"
     private var resolvedLocation: String {
         webView?.url?.absoluteString ?? location
     }
@@ -176,5 +178,13 @@ public final class BridgeDelegate: BridgingDelegate {
         destination.onBridgeComponentInitialized(component)
 
         return component
+    }
+
+    private func dispatchRestoreEvent() {
+        webView?.evaluateJavaScript(Self.restoreEventScript) { _, error in
+            if let error {
+                logger.warning("bridgeDidFailToDispatchRestoreEvent: \(error)")
+            }
+        }
     }
 }
